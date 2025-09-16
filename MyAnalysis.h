@@ -184,8 +184,9 @@ public:
    float weight_factor;
    float SF_b;
    
+   TH1F *h_NMuonAll;
+   TH1F *h_NMuonIso;
    TH1F *h_Mmumu;
-   TH1F *h_NMuon;
    
    vector<TH1F*> histograms;
    vector<TH1F*> histograms_MC;
