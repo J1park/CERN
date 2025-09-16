@@ -91,17 +91,23 @@ void MyAnalysis::SlaveBegin(TTree * /*tree*/) {
    
    TString option = GetOption();
    
+   h_NMuonAll = new TH1F("NMuonAll", "Number of reconstructed muons", 7, 0, 7);
+   h_NMuonAll->SetXTitle("No. reconstructed muons");
+   h_NMuonAll->Sumw2();
+   histograms.push_back(h_NMuonAll);
+   histograms_MC.push_back(h_NMuonAll);
+
+   h_NMuonIso = new TH1F("NMuonIso", "Number of isolated muons", 7, 0, 7);
+   h_NMuonIso->SetXTitle("No. isolated muons");
+   h_NMuonIso->Sumw2();
+   histograms.push_back(h_NMuonIso);
+   histograms_MC.push_back(h_NMuonIso);
+
    h_Mmumu = new TH1F("Mmumu", "Invariant di-muon mass", 60, 60, 120);
    h_Mmumu->SetXTitle("m_{#mu#mu}");
    h_Mmumu->Sumw2();
    histograms.push_back(h_Mmumu);
    histograms_MC.push_back(h_Mmumu);
-   
-   h_NMuon = new TH1F("NMuon", "Number of muons", 7, 0, 7);
-   h_NMuon->SetXTitle("No. Muons");
-   h_NMuon->Sumw2();
-   histograms.push_back(h_NMuon);
-   histograms_MC.push_back(h_NMuon);
    
 }
 
@@ -161,22 +167,28 @@ Bool_t MyAnalysis::Process(Long64_t entry) {
    //////////////////////////////
    // Exercise 1: Invariant Di-Muon mass
    
-   int N_IsoMuon = 0;
-   MyMuon *muon1, *muon2;
-   
+   vector<MyMuon*> isoMuons;
+   isoMuons.reserve(Muons.size());
    for (vector<MyMuon>::iterator jt = Muons.begin(); jt != Muons.end(); ++jt) {
       if (jt->IsIsolated(MuonRelIsoCut)) {
-         ++N_IsoMuon;
-         if (N_IsoMuon == 1) muon1 = &(*jt);
-         if (N_IsoMuon == 2) muon2 = &(*jt);
+         isoMuons.push_back(&(*jt));
       }
    }
-   
-   h_NMuon->Fill(N_IsoMuon, EventWeight);
-   
-   if (N_IsoMuon > 1 && triggerIsoMu24) {
-      if (muon1->Pt()>MuonPtCut) {
-         h_Mmumu->Fill((*muon1 + *muon2).M(), EventWeight);
+
+   h_NMuonAll->Fill(static_cast<double>(Muons.size()), EventWeight);
+   h_NMuonIso->Fill(static_cast<double>(isoMuons.size()), EventWeight);
+
+   if (triggerIsoMu24) {
+      for (size_t i = 0; i < isoMuons.size(); ++i) {
+         if (isoMuons.at(i)->Pt() < MuonPtCut)
+            continue;
+         for (size_t j = i + 1; j < isoMuons.size(); ++j) {
+            if (isoMuons.at(j)->Pt() < MuonPtCut)
+               continue;
+            if (isoMuons.at(i)->GetCharge() * isoMuons.at(j)->GetCharge() >= 0)
+               continue;
+            h_Mmumu->Fill((*(isoMuons.at(i)) + *(isoMuons.at(j))).M(), EventWeight);
+         }
       }
    }
    //////////////////////////////
